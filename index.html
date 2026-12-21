@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta id="meta-theme-color" name="theme-color" content="#0F2D57" />
+  <meta name="description" content="Aplikasi Invoice PT. Elsa Jaya Spunbond terhubung langsung dengan Google Apps Script & Google Sheets." />
+
+  <!-- PWA & iOS Support (Nama file unik agar tidak bentrok dengan PWA lain) -->
+  <link rel="manifest" href="./manifest-ejs-invoice.json?v=1" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/ejs-invoice-favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/ejs-invoice-apple-180.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="EJS Invoice" />
+
+  <title>PT. Elsa Jaya Spunbond - Invoice App</title>
+
+  <style>
+    :root {
+      --navy: #0F2D57;
+      --navy-dark: #0A1F3D;
+      --teal: #1A8A7D;
+      --teal-hover: #147066;
+      --status-bg: #0F2D57;
+      --frame-bg: #F8FAFC;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: var(--app-height, 100dvh);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow: hidden;
+      background-color: var(--status-bg);
+      transition: background-color 0.2s ease;
+      overscroll-behavior: none;
+    }
+
+    /* Wadah layar penuh dengan dukungan safe-area notch / Dynamic Island */
+    .app-viewport {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      height: var(--app-height, 100dvh);
+      display: flex;
+      flex-direction: column;
+      padding-top: constant(safe-area-inset-top);
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background-color: var(--status-bg);
+      transition: background-color 0.2s ease;
+      z-index: 1;
+    }
+
+    #app-frame {
+      flex: 1 1 0%;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: 0;
+      display: block;
+      background-color: var(--frame-bg);
+    }
+
+    /* Overlay Splash & Offline */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      background: #FFFFFF;
+      color: var(--text-main);
+      text-align: center;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo-wrap {
+      width: 112px;
+      height: 112px;
+      border-radius: 26px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 32px rgba(15, 45, 87, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .splash-logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .splash-brand h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: 0.02em;
+    }
+
+    .splash-brand p {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--teal);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid #E2E8F0;
+      border-top-color: var(--teal);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      margin-top: 4px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .splash-status {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    .splash-fallback {
+      display: none;
+      margin-top: 6px;
+      max-width: 320px;
+    }
+
+    .splash-fallback.show {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .splash-fallback p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(15, 45, 87, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--navy-dark);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 16px;
+      border-radius: 12px;
+      background: #F1F5F9;
+      color: var(--navy);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    /* Install PWA Banner */
+    #install-banner {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      width: calc(100% - 24px);
+      max-width: 420px;
+      background: var(--navy);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 10px 12px;
+      box-shadow: 0 14px 32px rgba(15, 45, 87, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #install-banner.show {
+      display: flex;
+    }
+
+    .install-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .install-left img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #FFFFFF;
+      padding: 2px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+
+    .install-text {
+      min-width: 0;
+      text-align: left;
+    }
+
+    .install-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .install-sub {
+      font-size: 10.5px;
+      color: #CBD5E1;
+      line-height: 1.35;
+    }
+
+    .install-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .install-btn {
+      padding: 7px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--teal);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .install-btn:hover {
+      background: var(--teal-hover);
+    }
+
+    .install-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #E2E8F0;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- Wadah Fullscreen Google Apps Script Web App -->
+  <div class="app-viewport">
+    <iframe
+      id="app-frame"
+      title="PT. Elsa Jaya Spunbond - Invoice App"
+      allow="camera; microphone; clipboard-read; clipboard-write; fullscreen; geolocation"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade"
+    ></iframe>
+  </div>
+
+  <!-- Splash Screen -->
+  <div id="splash-overlay" class="overlay" aria-live="polite">
+    <div class="splash-logo-wrap">
+      <img src="./icons/ejs-invoice-192.png" alt="Logo PT. Elsa Jaya Spunbond Invoice App" />
+    </div>
+    <div class="splash-brand">
+      <h1>PT. ELSA JAYA SPUNBOND</h1>
+      <p>INVOICE APP</p>
+    </div>
+    <div class="spinner" aria-hidden="true"></div>
+    <div id="splash-status" class="splash-status">Menghubungkan ke server Google Apps Script...</div>
+    <div id="splash-fallback" class="splash-fallback">
+      <p>Jika halaman belum muncul (misalnya memerlukan izin akun Google atau koneksi sedang lambat), silakan muat ulang atau buka langsung.</p>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" onclick="loadAppFrame()">Muat Ulang</button>
+        <a id="direct-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">Buka Langsung</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Offline Screen -->
+  <div id="offline-overlay" class="overlay hidden" role="alert">
+    <div class="splash-logo-wrap">
+      <img src="./icons/ejs-invoice-192.png" alt="Logo PT. Elsa Jaya Spunbond Invoice App" />
+    </div>
+    <div class="splash-brand">
+      <h1>Koneksi Internet Terputus</h1>
+      <p>EJS INVOICE APP</p>
+    </div>
+    <div class="splash-status">
+      Aplikasi Invoice memerlukan koneksi internet untuk menyinkronkan data secara langsung dengan Google Sheets.
+    </div>
+    <button type="button" class="btn-primary" onclick="retryConnection()">Coba Lagi</button>
+  </div>
+
+  <!-- Install PWA Banner -->
+  <div id="install-banner" role="dialog" aria-label="Install Aplikasi EJS Invoice">
+    <div class="install-left">
+      <img src="./icons/ejs-invoice-192.png" alt="EJS Invoice" />
+      <div class="install-text">
+        <div class="install-title">Install EJS Invoice</div>
+        <div id="install-sub" class="install-sub">Pasang ke layar utama untuk akses lebih cepat</div>
+      </div>
+    </div>
+    <div class="install-actions">
+      <button id="install-trigger-btn" type="button" class="install-btn">Install</button>
+      <button id="install-dismiss-btn" type="button" class="install-close" aria-label="Tutup">&times;</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI DEPLOYMENT GOOGLE APPS SCRIPT - PT. ELSA JAYA SPUNBOND INVOICE
+    // Setiap kali Anda update versi di Google Apps Script (Manage deployments ->
+    // Edit -> New version -> Deploy), PWA ini otomatis memuat versi terbaru.
+    // =========================================================================
+    const GAS_DEPLOY_URL = 'https://script.google.com/macros/s/AKfycbzVgKni3T-MQ0E55V3eJ1-goWJweoVD-b4ztpwVmoJEhXPBkcoW4c8Jrs4WgUUSMx4RAA/exec';
+    const STORAGE_KEY_DISMISSED = 'ejs_invoice_install_dismissed';
+    const STORAGE_KEY_THEME = 'ejs_invoice_shell_theme';
+
+    const frameEl = document.getElementById('app-frame');
+    const splashEl = document.getElementById('splash-overlay');
+    const splashStatusEl = document.getElementById('splash-status');
+    const fallbackEl = document.getElementById('splash-fallback');
+    const offlineEl = document.getElementById('offline-overlay');
+    const directLinkEl = document.getElementById('direct-open-link');
+    const appViewportEl = document.querySelector('.app-viewport');
+
+    let fallbackTimeout = null;
+    let deferredPrompt = null;
+
+    directLinkEl.href = GAS_DEPLOY_URL;
+
+    function buildTargetUrl() {
+      const params = new URLSearchParams(window.location.search);
+      // Hapus parameter internal pengenal PWA agar tidak mengganggu parameter GAS
+      params.delete('app');
+      params.set('_v', String(Date.now()));
+      const sep = GAS_DEPLOY_URL.includes('?') ? '&' : '?';
+      return GAS_DEPLOY_URL + sep + params.toString();
+    }
+
+    function hideSplash() {
+      clearTimeout(fallbackTimeout);
+      setTimeout(() => {
+        splashEl.classList.add('hidden');
+      }, 220);
+    }
+
+    function loadAppFrame() {
+      if (!navigator.onLine) {
+        splashEl.classList.add('hidden');
+        offlineEl.classList.remove('show');
+        offlineEl.classList.remove('hidden');
+        return;
+      }
+
+      offlineEl.classList.add('hidden');
+      splashEl.classList.remove('hidden');
+      fallbackEl.classList.remove('show');
+      splashStatusEl.textContent = 'Menghubungkan ke server Google Apps Script...';
+
+      clearTimeout(fallbackTimeout);
+      fallbackTimeout = setTimeout(() => {
+        if (!splashEl.classList.contains('hidden')) {
+          splashStatusEl.textContent = 'Memuat lebih lama dari biasanya...';
+          fallbackEl.classList.add('show');
+        }
+      }, 10000);
+
+      frameEl.src = buildTargetUrl();
+    }
+
+    function retryConnection() {
+      if (navigator.onLine) {
+        loadAppFrame();
+      }
+    }
+
+    frameEl.addEventListener('load', () => {
+      if (frameEl.src && frameEl.src !== 'about:blank') {
+        hideSplash();
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      offlineEl.classList.remove('hidden');
+    });
+
+    window.addEventListener('online', () => {
+      offlineEl.classList.add('hidden');
+      if (!frameEl.src || frameEl.src === 'about:blank') {
+        loadAppFrame();
+      }
+    });
+
+    // Registrasi Service Worker dengan nama file & scope lokal (./) agar terisolasi
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('./sw-ejs-invoice.js', { scope: './', updateViaCache: 'none' })
+          .then((reg) => reg.update())
+          .catch(() => {});
+      });
+    }
+
+    // Banner Install PWA (Android / Desktop Chrome / Edge & panduan Safari iOS)
+    const installBanner = document.getElementById('install-banner');
+    const installTriggerBtn = document.getElementById('install-trigger-btn');
+    const installDismissBtn = document.getElementById('install-dismiss-btn');
+    const installSub = document.getElementById('install-sub');
+
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone && sessionStorage.getItem(STORAGE_KEY_DISMISSED) !== '1') {
+        installTriggerBtn.style.display = 'inline-block';
+        installSub.textContent = 'Pasang ke layar utama untuk akses lebih cepat';
+        installBanner.classList.add('show');
+      }
+    });
+
+    installTriggerBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      installBanner.classList.remove('show');
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    });
+
+    installDismissBtn.addEventListener('click', () => {
+      sessionStorage.setItem(STORAGE_KEY_DISMISSED, '1');
+      installBanner.classList.remove('show');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installBanner.classList.remove('show');
+      deferredPrompt = null;
+    });
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIos && !isStandalone && sessionStorage.getItem(STORAGE_KEY_DISMISSED) !== '1') {
+      setTimeout(() => {
+        installTriggerBtn.style.display = 'none';
+        installSub.textContent = 'Ketuk ikon Bagikan lalu "Tambahkan ke Layar Utama"';
+        installBanner.classList.add('show');
+      }, 2500);
+    }
+
+    // Sinkronisasi tinggi penuh layar khusus mengatasi celah bawah pada iOS PWA standalone
+    function syncAppHeight() {
+      const isIosStandalone = window.navigator.standalone === true;
+      const safeTop = appViewportEl
+        ? (parseFloat(window.getComputedStyle(appViewportEl).paddingTop) || 0)
+        : 0;
+
+      if (isIosStandalone && safeTop > 0) {
+        const isLandscape = window.innerWidth > window.innerHeight;
+        const physicalHeight = isLandscape
+          ? Math.min(window.screen.width, window.screen.height)
+          : Math.max(window.screen.width, window.screen.height);
+        const targetHeight = Math.max(window.innerHeight, physicalHeight);
+        document.documentElement.style.setProperty('--app-height', targetHeight + 'px');
+      } else {
+        document.documentElement.style.setProperty('--app-height', window.innerHeight + 'px');
+      }
+    }
+
+    syncAppHeight();
+    window.addEventListener('resize', syncAppHeight);
+    window.addEventListener('orientationchange', () => setTimeout(syncAppHeight, 150));
+    window.addEventListener('pageshow', syncAppHeight);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncAppHeight();
+    });
+
+    // Opsional: dukung sinkronisasi warna status bar dari GAS jika dikirim via postMessage
+    function applyShellTheme(color, persist) {
+      if (typeof color !== 'string' || !/^#[0-9a-fA-F]{3,8}$/.test(color.trim())) return;
+      const cleanColor = color.trim();
+      document.documentElement.style.setProperty('--status-bg', cleanColor);
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', cleanColor);
+      if (persist) {
+        try {
+          localStorage.setItem(STORAGE_KEY_THEME, cleanColor);
+        } catch (e) {}
+      }
+    }
+
+    try {
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
+      if (savedTheme) applyShellTheme(savedTheme, false);
+    } catch (e) {}
+
+    window.addEventListener('message', (event) => {
+      if (!event.data || event.data.type !== 'ejs-invoice-theme') return;
+      applyShellTheme(event.data.color, true);
+    });
+
+    // Mulai muat aplikasi
+    loadAppFrame();
+  </script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "id": "./?app=ejs-invoice-app",
+  "name": "PT. Elsa Jaya Spunbond - Invoice App",
+  "short_name": "EJS Invoice",
+  "description": "Aplikasi Invoice PT. Elsa Jaya Spunbond terhubung langsung dengan Google Apps Script & Google Sheets.",
+  "lang": "id",
+  "start_url": "./?app=ejs-invoice-app",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0F2D57",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/ejs-invoice-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/ejs-invoice-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/ejs-invoice-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/ejs-invoice-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
