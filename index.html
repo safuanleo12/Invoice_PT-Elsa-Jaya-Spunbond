@@ -312,6 +312,19 @@
       line-height: 1;
       cursor: pointer;
     }
+
+    /* Pastikan banner Install, Splash & Offline tidak pernah ikut tercetak */
+    @media print {
+      #install-banner,
+      #splash-overlay,
+      #offline-overlay {
+        display: none !important;
+      }
+      html, body, .app-viewport {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -415,7 +428,7 @@
       }, 220);
     }
 
-    function loadAppFrame() {
+    function loadAppFrame(isReload) {
       if (!navigator.onLine) {
         splashEl.classList.add('hidden');
         offlineEl.classList.remove('show');
@@ -426,7 +439,9 @@
       offlineEl.classList.add('hidden');
       splashEl.classList.remove('hidden');
       fallbackEl.classList.remove('show');
-      splashStatusEl.textContent = 'Menghubungkan ke server Google Apps Script...';
+      splashStatusEl.textContent = isReload
+        ? 'Memuat versi terbaru aplikasi...'
+        : 'Menghubungkan ke server Google Apps Script...';
 
       clearTimeout(fallbackTimeout);
       fallbackTimeout = setTimeout(() => {
@@ -566,8 +581,17 @@
     } catch (e) {}
 
     window.addEventListener('message', (event) => {
-      if (!event.data || event.data.type !== 'ejs-invoice-theme') return;
-      applyShellTheme(event.data.color, true);
+      if (!event.data || typeof event.data !== 'object') return;
+      if (event.data.type === 'ejs-invoice-theme') {
+        applyShellTheme(event.data.color, true);
+      } else if (event.data.type === 'ejs-invoice-reload') {
+        try {
+          if (event.source && typeof event.source.postMessage === 'function') {
+            event.source.postMessage({ type: 'ejs-invoice-reload-ack' }, '*');
+          }
+        } catch (e) {}
+        loadAppFrame(true);
+      }
     });
 
     // Mulai muat aplikasi
